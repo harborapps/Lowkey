@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lowkey</title>
+<meta name="claude:search" content="Lowkey is a generator that turns typed text into a tall, stretched image whose letters only read normally when you look at the phone screen from the charging port at a steep angle. Type up to 80 characters, tune the stretch and lines, preview the squished view, then save the image or show it full screen. Also called anamorphic text, tilt-to-read illusion or hidden message image.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;800&family=Bebas+Neue&family=Roboto+Slab:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ea,#121212);--card:light-dark(#fff,#1d1d1d);--ink:light-dark(#111,#f2f2f2);--mut:light-dark(#666,#a5a5a5);--line:light-dark(#ddd6c8,#333);--acc:#ff3b5c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1{font:400 clamp(32px,7vw,48px)/1.05 "Archivo Black",Inter,sans-serif;margin:0}
+button,select,input,textarea{font:inherit;font-size:16px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+main{max-width:1100px;margin:0 auto;padding:20px 16px 48px}
+header p{color:var(--mut);margin:8px 0 18px;max-width:60ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media(min-width:820px){.grid{grid-template-columns:minmax(0,380px) minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+label:first-child{margin-top:0}
+textarea{width:100%;min-height:84px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.count{font-size:13px;color:var(--mut);text-align:right}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input[type=range]{flex:1;accent-color:var(--acc);height:44px}
+select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.val{font-weight:800;min-width:3.2em;text-align:right}
+input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-radius:10px;padding:2px;background:var(--bg)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.out{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.out h2{font-size:14px;margin:0 0 8px;font-weight:600;color:var(--mut)}
+#result{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line);background:#fff}
+.tilt{background:#0e0e0e;border-radius:10px;padding:14px;display:flex;align-items:center;justify-content:center;min-height:120px}
+#squish{width:100%;display:block;border-radius:4px}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+.stat{font-size:13px;color:var(--mut);margin-top:10px}
+#full{position:fixed;inset:0;background:#000;display:none;z-index:9;align-items:center;justify-content:center}
+#full.on{display:flex}
+#full img{width:100%;height:100%;object-fit:contain}
+#full button{position:absolute;top:12px;right:12px;opacity:.75}
+</style>
+<main>
+<header>
+<h1>Lowkey</h1>
+<p>Messages you can only read from the charging port. Type a message. It's drawn super tall so it looks like barcode stripes, until someone closes one eye and looks up the screen from the bottom edge.</p>
+</header>
+<div class="grid">
+<section class="panel">
+<label for="txt">Your message</label>
+<textarea id="txt" maxlength="80">you're precious and I love you</textarea>
+<div class="count"><span id="cnt">0</span>/80</div>
+
+<label for="stretch">Stretch <span class="note">(higher = must look from a steeper angle)</span></label>
+<div class="row"><input id="stretch" type="range" min="4" max="30" step="1" value="16"><span class="val" id="stretchV">16×</span></div>
+
+<div class="two">
+<div><label for="lines">Lines</label>
+<select id="lines"><option value="0">Auto</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+<div><label for="font">Font</label>
+<select id="font">
+<option value='800|Inter, sans-serif'>Bold sans</option>
+<option value='400|"Archivo Black", sans-serif'>Heavy</option>
+<option value='400|"Bebas Neue", sans-serif'>Condensed</option>
+<option value='800|"Roboto Slab", serif'>Slab</option>
+<option value='700|ui-monospace, monospace'>Mono</option>
+</select></div>
+</div>
+
+<div class="two">
+<div><label for="size">Image size</label>
+<select id="size">
+<option value="device">Match this phone</option>
+<option value="1080x2400">1080 × 2400</option>
+<option value="1080x1920">1080 × 1920</option>
+<option value="1440x3200">1440 × 3200</option>
+<option value="1080x1350">Post 4:5</option>
+</select></div>
+<div><label>Colors</label>
+<div class="row"><input id="fg" type="color" value="#000000" aria-label="Text color"><input id="bg" type="color" value="#ffffff" aria-label="Background color"><button class="btn" id="swap" type="button">Swap</button></div></div>
+</div>
+
+<div class="btns">
+<button class="btn pri" id="fullBtn" type="button">View full screen</button>
+<button class="btn" id="saveBtn" type="button">Save image</button>
+</div>
+<p class="note" id="saveNote">To save: long-press the image and choose “Download image”.</p>
+</section>
+
+<section class="panel">
+<div class="out">
+<div><h2>The image</h2><img id="result" alt="Stretched message image"></div>
+<div><h2>What you'll see from the port</h2><div class="tilt"><canvas id="squish"></canvas></div>
+<p class="stat" id="stat"></p>
+<p class="note">Tip: show it full screen, close one eye, and sight up the screen from just past the charging port.</p></div>
+</div>
+</section>
+</div>
+</main>
+<div id="full" role="dialog" aria-label="Full screen image"><img id="fullImg" alt="Stretched message full screen"><button class="btn" id="closeFull" type="button">Close</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const cv=document.createElement('canvas'),ctx=cv.getContext('2d');
+const sq=$('squish'),sctx=sq.getContext('2d');
+let url=null,timer=0;
+
+function size(){
+  const v=$('size').value;
+  if(v==='device'){
+    const d=Math.min(window.devicePixelRatio||1,3);
+    let w=Math.round(screen.width*d),h=Math.round(screen.height*d);
+    if(w>h)[w,h]=[h,w];
+    if(w<600){const k=1080/w;w=1080;h=Math.round(h*k)}
+    return [w,h];
+  }
+  return v.split('x').map(Number);
+}
+
+function wrap(text,n){
+  const words=text.split(/\s+/).filter(Boolean);
+  if(n<=1||!words.length)return [words.join(' ')];
+  const target=Math.ceil(text.length/n);
+  const lines=[];let cur='';
+  for(const w of words){
+    const t=cur?cur+' '+w:w;
+    if(t.length>target&&cur&&lines.length<n-1){lines.push(cur);cur=w}else cur=t;
+  }
+  lines.push(cur);
+  return lines;
+}
+
+function draw(){
+  const text=$('txt').value.trim()||' ';
+  $('cnt').textContent=$('txt').value.length;
+  const stretch=+$('stretch').value;
+  $('stretchV').textContent=stretch+'×';
+  const [weight,family]=$('font').value.split('|');
+  const [W,H]=size();
+  cv.width=W;cv.height=H;
+  ctx.fillStyle=$('bg').value;ctx.fillRect(0,0,W,H);
+  ctx.font=`${weight} 100px ${family}`;
+  const box=ctx.measureText('Hgjy|ÉQ');
+  const asc=box.actualBoundingBoxAscent,desc=box.actualBoundingBoxDescent,gh=asc+desc;
+  const mx=W*0.05,my=H*0.03,aw=W-2*mx,ah=H-2*my;
+
+  // pick line count: largest letters at this stretch
+  const fit=n=>{
+    const ls=wrap(text,n);
+    const mw=Math.max(...ls.map(l=>ctx.measureText(l).width),1);
+    const lh=ah/ls.length;
+    const sx=Math.min(aw/mw,lh*0.9/(gh*stretch));
+    return {ls,sx,lh};
+  };
+  let best;const pick=+$('lines').value;
+  if(pick)best=fit(pick);
+  else for(let n=1;n<=6;n++){const f=fit(n);if(!best||f.sx>best.sx*1.02)best=f}
+  const {ls,sx,lh}=best,sy=sx*stretch;
+  ctx.fillStyle=$('fg').value;ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  ls.forEach((l,i)=>{
+    const top=my+lh*i+(lh-gh*sy)/2;
+    ctx.save();ctx.translate(W/2,top+asc*sy);ctx.scale(sx,sy);ctx.fillText(l,0,0);ctx.restore();
+  });
+
+  // squished preview
+  const pw=sq.clientWidth||300,ph=Math.max(40,Math.round(pw*H/W/stretch));
+  const d=window.devicePixelRatio||1;
+  sq.width=pw*d;sq.height=ph*d;sq.style.height=ph+'px';
+  sctx.drawImage(cv,0,0,sq.width,sq.height);
+
+  const ang=Math.round(Math.acos(1/stretch)*180/Math.PI);
+  $('stat').textContent=`${ls.length} line${ls.length>1?'s':''} · ${W}×${H}px · reads best about ${90-ang}° above the screen`;
+
+  cv.toBlob(b=>{
+    blob=b;
+    if(url)URL.revokeObjectURL(url);
+    url=URL.createObjectURL(b);
+    $('result').src=url;$('fullImg').src=url;
+  },'image/png');
+}
+
+const later=()=>{clearTimeout(timer);timer=setTimeout(draw,60)};
+for(const id of['txt','stretch','lines','font','size','fg','bg'])$(id).addEventListener('input',later);
+$('swap').addEventListener('click',()=>{const a=$('fg').value;$('fg').value=$('bg').value;$('bg').value=a;draw()});
+$('fullBtn').addEventListener('click',async()=>{
+  $('full').classList.add('on');
+  try{await $('full').requestFullscreen()}catch(e){}
+});
+const close=async()=>{$('full').classList.remove('on');try{if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}};
+$('closeFull').addEventListener('click',close);
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)$('full').classList.remove('on')});
+let dl=null,blob=null;
+window.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{});
+$('saveBtn').addEventListener('click',async()=>{
+  const note=$('saveNote');
+  if(!blob)return;
+  if(!dl){const a=document.createElement('a');a.href=url;a.download='lowkey.png';document.body.append(a);a.click();a.remove();note.textContent='If nothing downloaded, long-press the image and choose “Download image”.';return}
+  try{await dl.save({filename:'lowkey.png',data:blob});note.textContent='Saved.'}
+  catch(e){
+    try{await dl.save({filename:'lowkey.png',data:new Uint8Array(await blob.arrayBuffer())});note.textContent='Saved.'}
+    catch(e2){note.textContent='Save was cancelled. You can also long-press the image and choose “Download image”.'}
+  }
+});
+new ResizeObserver(later).observe(sq.parentElement);
+(document.fonts?document.fonts.ready:Promise.resolve()).then(draw);
+draw();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
