@@ -64,6 +64,9 @@ input[type=color]{width:44px;height:44px;border:1px solid var(--line);border-rad
 <label for="stretch">Stretch <span class="note">(higher = must look from a steeper angle)</span></label>
 <div class="row"><input id="stretch" type="range" min="4" max="30" step="1" value="16"><span class="val" id="stretchV">16×</span></div>
 
+<label for="blur">Blur <span class="note">(hides the letters when viewed straight on)</span></label>
+<div class="row"><input id="blur" type="range" min="0" max="10" step="1" value="5"><span class="val" id="blurV">5</span></div>
+
 <div class="two">
 <div><label for="lines">Lines</label>
 <select id="lines"><option value="0">Auto</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
@@ -141,6 +144,13 @@ function wrap(text,n){
   return lines;
 }
 
+function smear(src,dx,dy,n){
+  const o=document.createElement('canvas');o.width=src.width;o.height=src.height;
+  const c=o.getContext('2d');c.fillStyle=$('bg').value;c.fillRect(0,0,o.width,o.height);
+  for(let k=0;k<n;k++){const t=n>1?-1+2*k/(n-1):0;c.globalAlpha=1/(k+1);c.drawImage(src,dx*t,dy*t)}
+  return o;
+}
+
 function draw(){
   const text=$('txt').value.trim()||' ';
   $('cnt').textContent=$('txt').value.length;
@@ -173,6 +183,17 @@ function draw(){
     ctx.save();ctx.translate(W/2,top+asc*sy);ctx.scale(sx,sy);ctx.fillText(l,0,0);ctx.restore();
   });
 
+  // blur: averaged offset copies (works in every browser, no canvas filter needed)
+  const bl=+$('blur').value;$('blurV').textContent=bl;
+  if(bl>0){
+    const R=bl/10*0.12*gh*sy;                       // vertical, up to 12% of letter height
+    const avgW=Math.max(...ls.map(l=>ctx.measureText(l).width/Math.max(l.length,1)));
+    const Rh=bl/10*0.06*avgW*sx;                    // a touch of sideways softness
+    let r=smear(cv,0,R,25);r=smear(r,0,R*0.6,15);
+    if(Rh>=0.5)r=smear(r,Rh,0,9);
+    ctx.drawImage(r,0,0);
+  }
+
   // squished preview
   const pw=sq.clientWidth||300,ph=Math.max(40,Math.round(pw*H/W/stretch));
   const d=window.devicePixelRatio||1;
@@ -191,7 +212,7 @@ function draw(){
 }
 
 const later=()=>{clearTimeout(timer);timer=setTimeout(draw,60)};
-for(const id of['txt','stretch','lines','font','size','fg','bg'])$(id).addEventListener('input',later);
+for(const id of['txt','stretch','blur','lines','font','size','fg','bg'])$(id).addEventListener('input',later);
 $('swap').addEventListener('click',()=>{const a=$('fg').value;$('fg').value=$('bg').value;$('bg').value=a;draw()});
 $('fullBtn').addEventListener('click',async()=>{
   $('full').classList.add('on');
