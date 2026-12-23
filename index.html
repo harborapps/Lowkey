@@ -230,7 +230,7 @@ $('saveBtn').addEventListener('click',async()=>{
   try{await dl.save({filename:'lowkey.png',data:blob});note.textContent='Saved.'}
   catch(e){
     try{await dl.save({filename:'lowkey.png',data:new Uint8Array(await blob.arrayBuffer())});note.textContent='Saved.'}
-    catch(e2){note.textContent='Save was cancelled. You can also long-press the image and choose “Download image”.'}
+    catch(e2){note.textContent='Save was canceled. You can also long-press the image and choose “Download image”.'}
   }
 });
 new ResizeObserver(later).observe(sq.parentElement);
